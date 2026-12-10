@@ -77,31 +77,12 @@ get_rtt_data_with_progress <- function(
 
 #' Post-download data processing function
 #'
+#' Summarises the data with summarise_raw_data() and then pads it with
+#' pad_summarised_data()
+#'
 #' @param data tibble as returned by the get_rtt_data_with_progress() function
-#' @param specialty_aggregate can take the value "Aggregate", which will
-#'   aggregate the specialties into one called "Aggregate". Otherwise, all of
-#'   the specialties in the dataset will remain in the resulting table
-#' @param trust_aggregate can take the value "Aggregate", which will aggregate
-#'   the trusts into one called "Aggregate". Otherwise, all of the trusts in the
-#'   dataset will remain in the resulting table
-#' @param selected_specialties character vector of specialties that are expected
-#'   in the final table
-#' @param min_date the minimum date for the resulting table
-#' @param max_date the maximum date for the resulting table
-#'
-#' @details The aggregation is carried out with data.table for speed, as the
-#'   raw data can contain tens of millions of rows. Missing combinations are
-#'   filled with a value of 0. Rows are returned in the following order:
-#'   first, the "Referrals" rows for every combination of selected specialty,
-#'   period and trust (ordered by specialty, period, trust); then the
-#'   "Complete" and "Incomplete" rows for every combination of selected
-#'   specialty, type, months_waited_id, period and trust (ordered in that
-#'   sequence); then any remaining rows (eg, specialties that aren't in
-#'   selected_specialties) ordered by trust, specialty, type,
-#'   months_waited_id and period. period_id is the row number within each
-#'   trust, specialty, type and months_waited_id.
-#'
-#' @importFrom NHSRtt convert_months_waited_to_id
+#' @inheritParams summarise_raw_data
+#' @inheritParams pad_summarised_data
 #'
 #' @returns table with fields for trust, specialty, type, period, period_id,
 #'   months_waited_id and value
@@ -114,11 +95,46 @@ aggregate_and_format_raw_data <- function(
   min_date,
   max_date
 ) {
-  # sorted unique values (C-locale sort, NAs last)
-  sorted_unique <- function(x) {
-    sort(unique(x), na.last = TRUE, method = "radix")
-  }
+  data |>
+    summarise_raw_data(
+      specialty_aggregate = specialty_aggregate,
+      trust_aggregate = trust_aggregate
+    ) |>
+    pad_summarised_data(
+      selected_specialties = selected_specialties,
+      min_date = min_date,
+      max_date = max_date
+    )
+}
 
+#' Summarise the raw data by trust, specialty, period, type and
+#' months_waited_id
+#'
+#' @param data tibble as returned by the get_rtt_data_with_progress() function
+#' @param specialty_aggregate can take the value "Aggregate", which will
+#'   aggregate the specialties into one called "Aggregate". Otherwise, all of
+#'   the specialties in the dataset will remain in the resulting table
+#' @param trust_aggregate can take the value "Aggregate", which will aggregate
+#'   the trusts into one called "Aggregate". Otherwise, all of the trusts in the
+#'   dataset will remain in the resulting table
+#'
+#' @details The commissioner (and any other) fields are summed away, the
+#'   months waited are converted to ids (pooling at 12+ months), and the trust
+#'   and specialty codes are replaced with their names. As every group lies
+#'   within a single period, summarising the data one period at a time and
+#'   combining the results (in period order) gives an identical result to
+#'   summarising all of the data at once.
+#'
+#' @importFrom NHSRtt convert_months_waited_to_id
+#'
+#' @returns tibble with fields for trust, specialty, period, type,
+#'   months_waited_id and value
+#' @noRd
+summarise_raw_data <- function(
+  data,
+  specialty_aggregate = NULL,
+  trust_aggregate = NULL
+) {
   # aggregate away the commissioner (and any other) fields
   # (as.data.table() makes a copy, so the input data is not modified)
   data <- data.table::as.data.table(data)[,
@@ -154,10 +170,6 @@ aggregate_and_format_raw_data <- function(
     data[, specialty := "Aggregated"]
   }
 
-  if (is.null(selected_specialties)) {
-    selected_specialties <- unname(treatment_function_codes)
-  }
-
   data <- data[,
     list(value = sum(value)),
     by = c(
@@ -168,6 +180,52 @@ aggregate_and_format_raw_data <- function(
       "months_waited_id"
     )
   ]
+
+  # converting to a data.frame by reference first avoids as_tibble() copying
+  # the whole table
+  data.table::setDF(data)
+
+  return(dplyr::as_tibble(data))
+}
+
+#' Pad the summarised data so that every combination of trust, specialty,
+#' type, months_waited_id and period is present, and add period_id
+#'
+#' @param data tibble as returned by summarise_raw_data()
+#' @param selected_specialties character vector of specialties that are expected
+#'   in the final table
+#' @param min_date the minimum date for the resulting table
+#' @param max_date the maximum date for the resulting table
+#'
+#' @details Missing combinations are filled with a value of 0. Rows are
+#'   returned in the following order: first, the "Referrals" rows for every
+#'   combination of selected specialty, period and trust (ordered by
+#'   specialty, period, trust); then the "Complete" and "Incomplete" rows for
+#'   every combination of selected specialty, type, months_waited_id, period
+#'   and trust (ordered in that sequence); then any remaining rows (eg,
+#'   specialties that aren't in selected_specialties) ordered by trust,
+#'   specialty, type, months_waited_id and period. period_id is the row number
+#'   within each trust, specialty, type and months_waited_id.
+#'
+#' @returns table with fields for trust, specialty, type, period, period_id,
+#'   months_waited_id and value
+#' @noRd
+pad_summarised_data <- function(
+  data,
+  selected_specialties = NULL,
+  min_date,
+  max_date
+) {
+  # sorted unique values (C-locale sort, NAs last)
+  sorted_unique <- function(x) {
+    sort(unique(x), na.last = TRUE, method = "radix")
+  }
+
+  if (is.null(selected_specialties)) {
+    selected_specialties <- unname(treatment_function_codes)
+  }
+
+  data <- data.table::as.data.table(data)
 
   # build the full set of combinations that need to be present
   all_specialties <- sorted_unique(selected_specialties)
