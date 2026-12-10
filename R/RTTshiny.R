@@ -19,5 +19,5 @@ utils::globalVariables(c(
   "value",
   "months_waited",
   ".N",
-  ".grid_order"
+  "i.value"
 ))

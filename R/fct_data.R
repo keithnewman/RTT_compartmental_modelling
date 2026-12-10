@@ -199,28 +199,27 @@ aggregate_and_format_raw_data <- function(
     unique = FALSE
   )
 
-  # .grid_order records the position of each row in the full grid, so the
-  # referrals come first, followed by the completes and incompletes
+  # the full grid is already in the required order: the referrals come first,
+  # followed by the completes and incompletes
   full_grid <- rbind(referrals_grid, waits_grid)
-  full_grid[, .grid_order := seq_len(.N)]
+  rm(referrals_grid, waits_grid)
 
   key_cols <- c("specialty", "type", "months_waited_id", "period", "trust")
 
-  data <- merge(
-    full_grid,
-    data,
-    by = key_cols,
-    all = TRUE,
-    sort = FALSE
-  )
+  # fill in the grid's values from the data. This is done by reference to
+  # avoid copying the (large) grid. vector() gives a zero of the same type as
+  # the value field
+  full_grid[, value := vector(typeof(data$value), 1L)]
+  full_grid[data, value := i.value, on = key_cols]
 
-  data[is.na(value), value := 0]
+  # rows that aren't in the grid (eg, specialties that aren't in
+  # selected_specialties) go after the grid rows
+  extra_rows <- data[!full_grid, on = key_cols]
+  rm(data)
 
-  # grid rows are first (in grid order), followed by any rows that aren't in
-  # the grid
-  data <- data[
-    order(
-      .grid_order,
+  if (nrow(extra_rows) > 0) {
+    data.table::setorder(
+      extra_rows,
       trust,
       specialty,
       type,
@@ -228,9 +227,13 @@ aggregate_and_format_raw_data <- function(
       period,
       na.last = TRUE
     )
-  ]
+    data <- rbind(full_grid, extra_rows, use.names = TRUE)
+  } else {
+    data <- full_grid
+  }
+  rm(full_grid, extra_rows)
 
-  data[, .grid_order := NULL]
+  data[is.na(value), value := 0]
 
   # we need period_id for later steps
   data[,
@@ -244,6 +247,10 @@ aggregate_and_format_raw_data <- function(
   ]
 
   data.table::setcolorder(data, c(key_cols, "value", "period_id"))
+
+  # converting to a data.frame by reference first avoids as_tibble() copying
+  # the whole table
+  data.table::setDF(data)
 
   return(dplyr::as_tibble(data))
 }
