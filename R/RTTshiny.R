@@ -4,6 +4,9 @@
 #' @name RTTshiny
 NULL
 
+# data.table syntax is used within the package without importing data.table
+.datatable.aware <- TRUE
+
 utils::globalVariables(c(
   "trust",
   "specialty",
@@ -12,5 +15,9 @@ utils::globalVariables(c(
   "months_waited_id",
   ":=",
   "period",
-  "type"
+  "type",
+  "value",
+  "months_waited",
+  ".N",
+  "i.value"
 ))

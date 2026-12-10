@@ -1,3 +1,15 @@
+# RTTshiny 2.1.0
+
+## Data preparation pipeline
+
+* New function `run_rtt_pipeline()` runs a [targets](https://docs.ropensci.org/targets/) pipeline that downloads the published RTT data and prepares it in the form used by the app. It saves two tables, `rtt_24months` and `rtt_12months`, on your machine. It does not update the published data that the app reads.
+* Each month is downloaded separately to keep memory use low, and later runs only download months that are not already in the data store.
+* The pipeline needs the `targets` package. The results are saved as RDS files, the same format as the pins the app reads. See the README for how to run it.
+
+## Performance
+
+* Faster, lower-memory processing of downloaded RTT data.
+
 # RTTshiny 2.0.2
 
 ## Scenario planner
