@@ -9,7 +9,7 @@ $run_dev.*
 ^README\.Rmd$
 ^\.github$
 OPEN_CODE_CHECKLIST.md
-rds$
+^[^/]+\.rds$
 CODE_OF_CONDUCT.md
 ^_pkgdown\.yml$
 ^docs$
