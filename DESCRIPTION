@@ -2,7 +2,7 @@ Package: RTTshiny
 Title: A Shiny App to support teams to plan to reduce waiting list times
 Version: 2.0.2
 Authors@R: c(
-    person("Seb", "Fox", , "sebastian.fox3@nhs.net", role = c("aut")),
+    person("Seb", "Fox", , "sebastian.fox3@nhs.net", role = "aut"),
     person("Simon", "Wellesley-Miller", , "simon.wellesley-miller@nhs.net", role = "aut"),
     person("Nick", "Cooper", , "nick.cooper5@nhs.net", role = "aut"),
     person("Euan", "Ives", , "euan.ives@nhs.net", role = "ctb"),
@@ -14,9 +14,10 @@ Authors@R: c(
 Description: Ingests public NHS Referral to Treatment data and models
     historic relationships, allowing users to forecast future scenarios.
 License: GPL (>= 3) + file LICENSE
-Depends: 
+URL: https://nhs-bnssg-analytics.github.io/RTT_compartmental_modelling/
+Depends:
     R (>= 4.1)
-Imports: 
+Imports:
     bslib,
     config (>= 0.3.2),
     dplyr,
@@ -38,12 +39,14 @@ Imports:
     stats,
     tidyr,
     utils
-Suggests: 
+Suggests:
     flextable,
     knitr,
     spelling,
     testthat (>= 3.0.0),
     vdiffr
+VignetteBuilder:
+    knitr
 Remotes:
     nhs-bnssg-analytics/NHSRtt
 Config/testthat/edition: 3
@@ -51,5 +54,3 @@ Encoding: UTF-8
 Language: en-US
 LazyData: true
 RoxygenNote: 7.3.3
-URL: https://nhs-bnssg-analytics.github.io/RTT_compartmental_modelling/
-VignetteBuilder: knitr
