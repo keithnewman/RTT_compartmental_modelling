@@ -457,7 +457,12 @@ replace_fun <- function(string_vector, replacement_vector) {
     stop("replacement_vector must have names")
   }
 
-  replaced_vector <- string_vector
+  # each element is replaced independently of the others, so only the unique
+  # values need to be matched against the (regex) patterns; the results are
+  # then mapped back onto the full vector. This avoids running every pattern
+  # over every element of large vectors
+  unique_strings <- unique(string_vector)
+  replaced_vector <- unique_strings
 
   for (pattern in names(replacement_vector)) {
     replaced_vector <- ifelse(
@@ -466,6 +471,8 @@ replace_fun <- function(string_vector, replacement_vector) {
       replaced_vector
     )
   }
+
+  replaced_vector <- replaced_vector[match(string_vector, unique_strings)]
 
   return(replaced_vector)
 }

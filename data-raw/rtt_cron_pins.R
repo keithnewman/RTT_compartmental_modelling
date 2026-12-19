@@ -7,9 +7,7 @@
 board <- pins::board_connect()
 
 # Latest date checks
-max_rtt_date <- NHSRtt::latest_rtt_date() |> # the latest month of data
-  lubridate::ymd() |>
-  lubridate::floor_date("month")
+max_rtt_date <- NHSRtt::latest_rtt_date()
 
 latest_pin <- pins::pin_read(board, "rhian.davies/rtt_12months")
 pinned_date_latest <-
@@ -28,18 +26,13 @@ if (max_rtt_date > pinned_date_latest) {
 
   trust_lkp <- org_lkp |>
     dplyr::distinct(
-      .data$`Provider Org Code`,
-      .data$`Provider Org Name`
-    )
+      .data[["Provider Org Code"]],
+      .data[["Provider Org Name"]]
+    ) |>
+    tibble::deframe()
 
-  trust_lkp <- setNames(
-    trust_lkp[["Provider Org Name"]],
-    nm = trust_lkp[["Provider Org Code"]]
-  )
   # Distinct Trusts
-  lt <- unique(org_lkp$`Provider Org Name`)
-
-  max_rtt_date <- NHSRtt::latest_rtt_date()
+  lt <- unique(org_lkp[["Provider Org Name"]])
 
   # Full Data Run
   max_download_date <- lubridate::floor_date(
@@ -51,8 +44,8 @@ if (max_rtt_date > pinned_date_latest) {
   min_download_date <- lubridate::floor_date(
     max_download_date,
     unit = "months"
-  ) %m-%
-    months(24) # Months to collect
+  ) |>
+    lubridate::add_with_rollback(-months(24)) # Months to collect
 
   period_lkp <- dplyr::tibble(
     period = seq(
@@ -67,10 +60,10 @@ if (max_rtt_date > pinned_date_latest) {
 
   grab_data <- period_lkp$period |>
     purrr::map(
-      ~ NHSRtt::get_rtt_data(
-        date_start = .x,
-        date_end = .x
-      )
+      function(x) {
+        NHSRtt::get_rtt_data(date_start = x, date_end = x)
+      },
+      .progress = TRUE
     ) |>
     purrr::list_rbind()
 
