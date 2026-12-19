@@ -27,7 +27,7 @@ Imports:
     ggtext,
     golem (>= 0.4.1),
     lubridate,
-    NHSRtt (>= 0.4.1),
+    NHSRtt (>= 0.4.2),
     pins,
     pkgload,
     purrr,
